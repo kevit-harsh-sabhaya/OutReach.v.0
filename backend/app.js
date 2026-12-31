@@ -15,12 +15,12 @@ app.use(cors());
 app.use(express.json());
 app.use(morgan("dev"));
 
-app.use("/api/auth", authRoutes);
-app.use("/api/contacts", contactRoutes);
-app.use("/api/workspaces", workspaceRoutes);
-app.use("/api/campaigns", campaignRoutes);
-app.use("/api/templates", templateRoutes);
-app.use("/api/messages", messageRoutes);
+app.use("/auth", authRoutes);
+app.use("/contacts", contactRoutes);
+app.use("/workspaces", workspaceRoutes);
+app.use("/campaigns", campaignRoutes);
+app.use("/templates", templateRoutes);
+app.use("/messages", messageRoutes);
 
 app.get("/health", (req, res) => {
   res.status(200).json({
