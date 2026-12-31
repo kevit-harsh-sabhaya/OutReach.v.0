@@ -43,7 +43,6 @@ const contactSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// A phone number should be unique within a workspace.
 contactSchema.index(
   { wid: 1, cno: 1 },
   { unique: true }

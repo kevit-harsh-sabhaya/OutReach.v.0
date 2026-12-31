@@ -29,9 +29,7 @@ const contactMessageSchema = new mongoose.Schema({
     enum: [
       'Pending',
       'Sent',
-      'Delivered',
-      'Failed',
-      'Bounced'
+      'Delivered'
     ],
     default: 'Pending'
   },
@@ -59,13 +57,11 @@ const contactMessageSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Retrieve contact communication history.
 contactMessageSchema.index({
   contactId: 1,
   createdAt: -1
 });
 
-// Avoid duplicate provider message IDs when present.
 contactMessageSchema.index(
   { providerMessageId: 1 },
   {

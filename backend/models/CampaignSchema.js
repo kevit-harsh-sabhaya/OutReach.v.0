@@ -30,11 +30,8 @@ const campaignSchema = new mongoose.Schema({
     type: String,
     enum: [
       'Draft',
-      'Scheduled',
       'Active',
-      'Paused',
-      'Completed',
-      'Cancelled'
+      'Completed'
     ],
     default: 'Draft'
   }
@@ -42,7 +39,6 @@ const campaignSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Workspace campaign listing and pagination.
 campaignSchema.index({ wid: 1, createdAt: -1 });
 
 export default mongoose.model('Campaign', campaignSchema);

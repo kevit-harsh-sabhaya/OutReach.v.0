@@ -35,7 +35,6 @@ const templateSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Workspace template listing.
 templateSchema.index({ wid: 1, createdAt: -1 });
 
 export default mongoose.model('Template', templateSchema);
