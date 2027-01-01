@@ -1,0 +1,126 @@
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import User from "../models/UserSchema.js";
+import Workspace from "../models/WorkspaceSchema.js";
+import WorkspaceUser from "../models/WorkspaceUserSchema.js";
+import ApiError from "../utils/apierror.util.js";
+
+export const registerUser = async ({
+    email,
+    password,
+    workspaceName = "My Workspace"
+}) => {
+    if (!email || !password) {
+        throw new ApiError(400, "Email & password are required");
+    }
+    if (password.length < 8) {
+        throw new ApiError(400, "Password must be at least 8 characters");
+    }
+
+    const convertedEmail = email.toLowerCase().trim();
+    const existing = await User.findOne({
+        email: convertedEmail
+    });
+    if (existing) {
+        throw new ApiError(409, "Email is already registered");
+    }
+
+    const user = await User.create({
+        email: convertedEmail,
+        password: await bcrypt.hash(password, 10)
+    });
+    const workspace = await Workspace.create({
+        wname: workspaceName
+    });
+    await WorkspaceUser.create({
+        uid: user._id,
+        wid: workspace._id,
+        role: "Admin",
+        status: "Active"
+    });
+
+    return loginUser(convertedEmail, password);
+};
+
+export const loginUser = async (email, password) => {
+    if (!email || !password) {
+        throw new ApiError(400, "Email & password are required.");
+    }
+
+    const user = await User.findOne({
+        email: email.toLowerCase().trim(),
+        isActive: true
+    }).select("+password");
+
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+        throw new ApiError(401, "Invalid email or password");
+    }
+
+    const memberships = await WorkspaceUser.find({
+        uid: user._id,
+        status: "Active"
+    }).sort({
+        createdAt: 1
+    });
+
+    if (!memberships.length) {
+        throw new ApiError(403, "No Active workspace.");
+    }
+
+    const membership = memberships[0];
+    const workspace = await Workspace.findById(membership.id);
+
+    const payload = {
+        uid: user._id.toString(),
+        email: user.email,
+        workspaceId: membership.wid.toString(),
+        role: membership.role
+    };
+    const token = jwt.sign(payload, process.env.JWT_SECRET, {
+        expiresIn: process.env.JWT_EXPIRES_IN
+    });
+
+    return {
+        Token: token,
+        user: {
+            id: user._id,
+            email: user.email,
+            role: membership.role
+        },
+        workspace: {
+            id: workspace?._id,
+            name: workspace?.wname,
+            role: membership?.role
+        },
+        workspaces: (await Promise.all(memberships.map(async item => {
+            const current = await Workspace.findById(item.wid);
+            return current ? {
+                id: current._id,
+                name: current.name,
+                role: item.role
+            } : null
+        }))).filter(Boolean)
+    };
+};
+
+export const deleteUser = async (email) => {
+    if (!email) {
+        throw new ApiError(400, "Email is required.");
+    }
+
+    const user = await User.findOne({
+        email: email.toLowerCase().trim(),
+        isActive: true
+    });
+
+    if (!user) {
+        throw new ApiError(404, "User not found.");
+    }
+
+    user.isActive = false;
+    await user.save();
+
+    return {
+        message: "Account deleted successfully."
+    };
+}
