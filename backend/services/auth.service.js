@@ -11,10 +11,10 @@ export const registerUser = async ({
     workspaceName = "My Workspace"
 }) => {
     if (!email || !password) {
-        throw new ApiError(400, "Email & password are required");
+        throw new ApiError("Email & password are required");
     }
     if (password.length < 8) {
-        throw new ApiError(400, "Password must be at least 8 characters");
+        throw new ApiError("Password must be at least 8 characters");
     }
 
     const convertedEmail = email.toLowerCase().trim();
@@ -22,7 +22,7 @@ export const registerUser = async ({
         email: convertedEmail
     });
     if (existing) {
-        throw new ApiError(409, "Email is already registered");
+        throw new ApiError("Email is already registered");
     }
 
     const user = await User.create({
@@ -44,16 +44,18 @@ export const registerUser = async ({
 
 export const loginUser = async (email, password) => {
     if (!email || !password) {
-        throw new ApiError(400, "Email & password are required.");
+        throw new ApiError("Email & password are required.");
     }
 
     const user = await User.findOne({
         email: email.toLowerCase().trim(),
         isActive: true
-    }).select("+password");
+    }, {
+        password: 1
+    });
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
-        throw new ApiError(401, "Invalid email or password");
+        throw new ApiError("Invalid email or password");
     }
 
     const memberships = await WorkspaceUser.find({
@@ -64,7 +66,7 @@ export const loginUser = async (email, password) => {
     });
 
     if (!memberships.length) {
-        throw new ApiError(403, "No Active workspace.");
+        throw new ApiError("No Active workspace.");
     }
 
     const membership = memberships[0];
@@ -103,22 +105,68 @@ export const loginUser = async (email, password) => {
     };
 };
 
+export const getProfile = async (uid) => {
+    if (!uid) {
+        throw new ApiError("User ID is required.");
+    }
+
+    const user = await User.findById(uid);
+    if (!user) {
+        throw new ApiError("User not found.");
+    }
+
+    const memberships = await WorkspaceUser.find({
+        uid: user._id,
+        status: "Active"
+    }).sort({
+        createdAt: 1
+    });
+
+    if (!memberships.length) {
+        throw new ApiError("No Active workspace.");
+    }
+
+    const membership = memberships[0];
+    const workspace = await Workspace.findById(membership.wid);
+
+    return {
+        _id: user._id,
+        email: user.email,
+        isActive: user.isActive,
+        workspace: workspace ? {
+            _id: workspace._id,
+            wname: workspace.wname
+        } : null,
+        membership: membership ? {
+            wid: membership.wid,
+            role: membership.role
+        } : null,
+        memberships: memberships.map(item => ({
+            wid: item.wid,
+            role: item.role
+        }))
+    };
+};
+
 export const deleteUser = async (email) => {
     if (!email) {
-        throw new ApiError(400, "Email is required.");
+        throw new ApiError("Email is required.");
     }
 
     const user = await User.findOne({
-        email: email.toLowerCase().trim(),
-        isActive: true
+        email: email.toLowerCase().trim()
     });
 
     if (!user) {
-        throw new ApiError(404, "User not found.");
+        throw new ApiError("User not found.");
     }
 
-    user.isActive = false;
-    await user.save();
+    await WorkspaceUser.deleteMany({
+        uid: user._id
+    });
+    await User.deleteOne({
+        _id: user._id
+    });
 
     return {
         message: "Account deleted successfully."

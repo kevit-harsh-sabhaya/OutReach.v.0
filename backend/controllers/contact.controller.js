@@ -1,18 +1,25 @@
-import * as contactService from "../services/contact.service.js";
+import contactService from "../services/contact.service.js";
 
 export const create = async (req, res, next) => {
   try {
-    const { name, email, cno, tags } = req.body;
+    const {
+      email,
+      cno,
+      tags
+    } = req.body;
 
-    if (!name || !cno) {
+    if (!cno) {
       return res.status(400).json({
         success: false,
-        message: "Name and contact number are required"
+        message: "Contact number is required"
       });
     }
 
-    const contact = await contactService.createContact(
-      { name, email, cno, tags },
+    const contact = await contactService.createContact({
+        email,
+        cno,
+        tags
+      },
       req.workspaceId
     );
 

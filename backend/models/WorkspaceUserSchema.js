@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+  import mongoose from 'mongoose';
 
 const workspaceUserSchema = new mongoose.Schema({
   uid: {
@@ -33,8 +33,6 @@ workspaceUserSchema.index(
   { uid: 1, wid: 1 },
   { unique: true }
 );
-
-workspaceUserSchema.index({ wid: 1, role: 1 });
 
 export default mongoose.model(
   'WorkspaceUser',
